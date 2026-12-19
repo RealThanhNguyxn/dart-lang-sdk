@@ -20,6 +20,22 @@ void main() {
   }
 
   testEncodeSlice();
+  testChunkedEncodeClosesOnce();
+}
+
+void testChunkedEncodeClosesOnce() {
+  for (var input in ["abc", "abc\uD800", "${'a' * 1024}\uD800"]) {
+    for (var isLast in [false, true]) {
+      var output = <List<int>>[];
+      var sink = utf8.encoder.startChunkedConversion(
+        ByteConversionSink.withCallback(output.add),
+      );
+      sink.addSlice(input, 0, input.length, isLast);
+      if (!isLast) sink.close();
+      Expect.equals(1, output.length);
+      Expect.listEquals(utf8.encode(input), output.single);
+    }
+  }
 }
 
 void testEncodeSlice() {
