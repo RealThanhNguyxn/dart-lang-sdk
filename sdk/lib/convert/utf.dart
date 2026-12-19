@@ -244,7 +244,6 @@ class _Utf8EncoderSink extends _Utf8Encoder with StringConversionSink {
 
   void close() {
     if (_carry != 0) {
-      // addSlice will call close again, but then the carry must be equal to 0.
       addSlice("", 0, 0, true);
       return;
     }
@@ -273,7 +272,6 @@ class _Utf8EncoderSink extends _Utf8Encoder with StringConversionSink {
     }
     do {
       start = _fillBuffer(str, start, end);
-      var isLastSlice = isLast && (start == end);
       if (start == end - 1 && _isLeadSurrogate(str.codeUnitAt(start))) {
         if (isLast && _bufferIndex < _buffer.length - 3) {
           // There is still space for the replacement character to represent
@@ -286,10 +284,11 @@ class _Utf8EncoderSink extends _Utf8Encoder with StringConversionSink {
         }
         start++;
       }
+      var isLastSlice = isLast && start == end && _carry == 0;
       _sink.addSlice(_buffer, 0, _bufferIndex, isLastSlice);
       _bufferIndex = 0;
     } while (start < end);
-    if (isLast) close();
+    if (isLast && _carry != 0) close();
   }
 
   // TODO(floitsch): implement asUtf8Sink. Slightly complicated because it
